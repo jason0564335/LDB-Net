@@ -1,0 +1,78 @@
+trainer:
+  seed: 328
+  train_separately: false
+  num_epochs: 200
+  warmup: 2
+  train_ratio: 0.8
+  lr: 0.001
+  min_lr: 1.0e-07
+  optimizer: adamw
+  weight_decay: 0.05
+  weight_decay_end: 0.04
+  pred_ratio_var: 0
+  resume: false
+  dataset_choose:
+  - Kvasir_SEG
+  - CVC_ClinicDB
+dataset:
+  CVC_300:
+    data_root: ./data/CVC_300
+    batch_size: 32
+    num_workers: 8
+    image_size: 352
+    train_ratio: 0.8
+  CVC_ClinicDB:
+    data_root: ./data/CVC_ClinicDB
+    batch_size: 32
+    num_workers: 8
+    image_size: 352
+    train_ratio: 0.8
+  CVC_ColonDB:
+    data_root: ./data/CVC_ColonDB
+    batch_size: 32
+    num_workers: 8
+    image_size: 352
+    train_ratio: 0.8
+  ETIS_LaribPolypDB:
+    data_root: ./data/ETIS_LaribPolypDB
+    batch_size: 32
+    num_workers: 8
+    image_size: 352
+    train_ratio: 0.8
+  Kvasir_SEG:
+    data_root: ./data/Kvasir_SEG
+    batch_size: 32
+    num_workers: 8
+    image_size: 352
+    train_ratio: 0.8
+models:
+  ldbnet:
+    branch1:
+      in_channels: 3
+      out_channels: 1
+      dims:
+      - 64
+      - 128
+      - 320
+      - 512
+      out_dim: 32
+      kernel_size: 3
+      mlp_ratio: 4
+      model_dir: ./pretrained/pvt_v2_b2.pth
+      gla_os:
+      - 3.0
+      - 1.0
+      L_feature_v4: true
+      L_feature_os: 1.0
+benchmark_manifest: configs/benchmark_manifest.json
+color_augmentation:
+  mode: eat_lab_train_only
+  reference_pool: training_only
+  selection: EAT_numeric_0.3_nonnumeric_0.7_indexed
+  numerical_safeguards: std_epsilon_1e-6_and_clip_uint8
+ablation:
+  name: full_full_aug_v3
+  fusion: full
+  adu: adaptive
+  branches: both
+  fixed_scale: 1.5
