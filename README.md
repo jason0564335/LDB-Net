@@ -1,12 +1,12 @@
 # LDB-Net
 
-完整 LDB-Net 的模型、训练、数据增强和测试源码，取自完成 `full_aug_v3` 训练的服务器。
+The complete source code of the LDB-Net model, training pipeline, data augmentation, and testing scripts, obtained from the server used for the `full_aug_v3` training run.
 
-默认配置：输入 352 × 352，batch size 32，数据加载进程 8，200 轮，种子 328。训练时启用 LAB 颜色迁移、翻转、旋转、缩放和亮度对比度增强；验证、测试使用固定缩放和归一化。
+**Default configuration:** Input resolution of 352 × 352, batch size of 32, 8 data loading workers, 200 training epochs, and random seed 328. During training, data augmentation includes LAB color transfer, horizontal and vertical flipping, rotation, scaling, and brightness and contrast adjustments. Validation and testing use fixed resizing and normalization.
 
-## 安装
+## Installation
 
-服务器使用 Linux、Python 3.8.10、PyTorch 2.0.0 + CUDA 11.8 和 RTX 3090。依赖版本见 `requirements.txt`。需要可用的 NVIDIA GPU 和匹配 PyTorch 的 CUDA 编译工具链。
+The original server environment uses Linux, Python 3.8.10, PyTorch 2.0.0 with CUDA 11.8, and an NVIDIA RTX 3090 GPU. Dependency versions are specified in `requirements.txt`. An NVIDIA GPU and a CUDA compilation toolchain compatible with the installed PyTorch version are required.
 
 ```bash
 pip install -r requirements.txt
@@ -15,13 +15,13 @@ python setup.py build_ext --inplace
 cd ..
 ```
 
-源码不含编译产物；DCNv4 需要在运行机器上编译。Flash Attention 是可选加速依赖，未安装时使用普通注意力。
+The source code does not include precompiled binaries. DCNv4 must be compiled on the target machine before execution. Flash Attention is an optional acceleration dependency. If it is not installed, standard attention is used instead.
 
-## 数据和预训练权重
+## Datasets and Pretrained Weights
 
-将 PVT-v2-B2 预训练参数放到 `pretrained/pvt_v2_b2.pth`。未提供时，当前模型实现会警告并从头训练，结果可能不同。
+Place the pretrained PVT-v2-B2 weights at `pretrained/pvt_v2_b2.pth`. If the weights are unavailable, the current model implementation issues a warning and initializes the backbone without pretrained weights, which may lead to different experimental results.
 
-数据使用 PraNet 的 TrainDataset/TestDataset 格式：
+The datasets should follow the `TrainDataset/TestDataset` directory structure used by PraNet:
 
 ```text
 data/pranet/
@@ -36,23 +36,27 @@ data/pranet/
     ETIS-LaribPolypDB/{images,masks}/
 ```
 
-生成固定训练、验证、测试名单：
+Generate the fixed training, validation, and testing manifests using:
 
 ```bash
 python scripts/benchmark_manifest.py data/pranet --output configs/benchmark_manifest.json
 ```
 
-名单包含绝对路径，应在实际训练机器上生成。脚本会检查样本数量和训练、验证、测试之间的图像内容重复。
+The manifest contains absolute file paths and should therefore be generated on the actual training machine. The script checks the sample counts and detects image-content overlap among the training, validation, and testing sets.
 
-## 训练完整模型并测试
+## Training and Testing the Complete Model
+
+Run the following command to train and evaluate the complete LDB-Net:
 
 ```bash
 python scripts/train_full.py --manifest configs/benchmark_manifest.json --epochs 200 --batch-size 32 --num-workers 8
 ```
 
-Kvasir 和 ClinicDB 联合训练一个完整 LDB-Net，根据验证集 Dice 保存最佳权重；训练结束后，用该权重分别测试五个数据集。不运行消融实验。
+Kvasir-SEG and CVC-ClinicDB are jointly used for training a single LDB-Net model. The best checkpoint is selected based on the validation Dice score. After training, the selected checkpoint is used to evaluate the model separately on all five test datasets.
 
-已有同名运行及检查点时，可添加 `--resume` 恢复；新实验可使用 `--tag my_run`。
+To resume an existing run with the same run name and checkpoint, add the `--resume` argument. To create a new experiment, specify a custom tag using `--tag my_run`.
 
-默认最佳权重输出到 `model_store/full_full_aug_v3/seed_328/Kvasir_SEG_CVC_ClinicDB/best/`，测试结果输出到 `run_logs/full_aug_v3_test_results.json`。
+The default output locations are:
 
+- **Best checkpoint:** `model_store/full_full_aug_v3/seed_328/Kvasir_SEG_CVC_ClinicDB/best/`
+- **Testing results:** `run_logs/full_aug_v3_test_results.json`
